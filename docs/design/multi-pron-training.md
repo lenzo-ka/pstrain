@@ -160,6 +160,22 @@ sphinxtrain:
     multipron_training: false
 ```
 
+A project created by `pstrain setup` writes the untied inventory policy into
+its default profile explicitly. To turn multipron training off in such a
+profile, change both lines together:
+
+```yaml
+profiles:
+  default:
+    training:
+      multipron_training: false
+      untied_inventory: linear
+```
+
+Changing only `multipron_training` there stops configuration resolution with
+"training.untied_inventory 'transcript-reachable' requires
+training.multipron_training: true".
+
 With multipron training enabled, the default untied inventory is the exact set
 of contexts reachable in the training pronunciation graphs:
 
@@ -220,6 +236,35 @@ training already treats explicit variant tokens exactly in both
 Pinning changes the forced-alignment search graph and can therefore change its
 `total_score`; in one mixed construction it changed from -718768 to -729754.
 This setting does not promise score invariance.
+
+### Aligning to one given pronunciation
+
+There is no forced-alignment setting that means "first pronunciation only".
+A base word in the transcript is always scored against every variant the
+dictionary lists for it, with `verbatim_tokens` on or off; the setting only
+pins tokens that carry an explicit suffix. `multipron_training: false`
+restricts Baum-Welch, not alignment.
+
+When the pronunciation of every word token is decided elsewhere (for example
+by a synthesis front end whose phone string the alignment must follow
+exactly), take the choice away from the aligner in the dictionary:
+
+- give each pronunciation its own token id with a single entry, using ids
+  that are not variant suffixes, such as `READ` and `READ2` rather than
+  `READ` and `READ(2)`;
+- name the id of every word token in the transcript.
+
+```text
+# dictionary                # transcript
+READ   R IY D               utt1 I READ2 IT YESTERDAY
+READ2  R EH D
+```
+
+Each id is then an ordinary word with one pronunciation, so neither training
+nor alignment has an alternative to consider. Alternatively keep the variant
+form, write `READ(2)` in the transcript and set
+`alignment.verbatim_tokens: true`; base words without a suffix remain open to
+all their variants.
 
 ## What we don't do
 

@@ -61,6 +61,15 @@ When no phoneset is supplied, pstrain derives one from the union of the main
 dictionary and filler-dictionary pronunciations. The default filler dictionary
 supplies `SIL`.
 
+The phone names themselves are free: a model can be trained on any inventory,
+including lower-case names. The silence phone is the exception. Model
+definition generation always installs a phone named `SIL` and treats only
+`SIL` and names beginning with `+` as fillers. Keep `SIL` as the
+pronunciation of `<s>`, `</s>` and `<sil>` in the filler dictionary, and do
+not list another silence name (for example `pau`) in its place; a phone set
+whose silence has a different name should rename `SIL` in the alignment
+output instead.
+
 ## Audio
 
 Audio must be uncompressed mono PCM WAV. The expected and default format is
