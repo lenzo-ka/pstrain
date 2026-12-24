@@ -5,6 +5,13 @@ the version in `pyproject.toml` is authoritative.
 
 ## Unreleased
 
+- x86 builds with GCC or Clang now pass `-mno-fma` and `-mno-fma4`. On a
+  target with FMA and no AVX-512, GCC 15 vectorizes an unsigned-to-float
+  conversion with a fused instruction despite `-ffp-contract=off`, which
+  turned the emitted-code gate red on `ubuntu-latest`. Results do not change.
+- A red contraction gate names the archive member and function that hold each
+  fused instruction.
+
 ## 0.5.0 - 2026-09-24
 
 ### Upgrading from 0.4.1
