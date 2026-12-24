@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.check_fp_contract import FMA, wheel_artifacts
+from scripts.check_fp_contract import FMA, locations, wheel_artifacts
 
 
 def test_windows_wheel_artifact_names_satisfy_completeness_gate(tmp_path: Path) -> None:
@@ -30,6 +30,28 @@ def test_windows_wheel_artifact_names_satisfy_completeness_gate(tmp_path: Path) 
         "sphinx_fe.exe",
         "pstrainc.dll",
     }
+
+
+def test_fused_mnemonics_are_reported_with_member_and_symbol() -> None:
+    """A red gate names the archive member and function that hold each instruction."""
+    assembly = (
+        "kmeans.c.o:     file format elf64-x86-64\n\n"
+        "Disassembly of section .text:\n\n"
+        "0000000000000000 <k_means_update>:\n"
+        "   0:\tc4 e2 71 98 c2 \tvfmadd132ps %xmm2,%xmm1,%xmm0\n"
+        "   5:\tc4 e2 71 98 c2 \tvfmadd132ps %xmm2,%xmm1,%xmm0\n"
+        "0000000000000010 <clean>:\n"
+        "  10:\tc3 \tret\n"
+        "norm.c.o:     file format elf64-x86-64\n\n"
+        "0000000000000000 <accum>:\n"
+        "   0:\tc4 e2 f1 b9 c2 \tvfmadd231sd %xmm2,%xmm1,%xmm0\n"
+    )
+
+    assert locations(assembly) == {
+        "vfmadd132ps": ["kmeans.c.o:k_means_update"],
+        "vfmadd231sd": ["norm.c.o:accum"],
+    }
+    assert locations("_accum:\n  fmadd d0, d1, d2, d0\n") == {"fmadd": ["_accum"]}
 
 
 def test_fused_mnemonic_token_stream_coverage() -> None:

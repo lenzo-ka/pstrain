@@ -93,6 +93,20 @@ else()
       "floating-point contraction policy: ${PSTRAIN_FP_CONTRACT_POLICY}")
   endif()
   add_compile_options("-ffp-contract=${PSTRAIN_FP_CONTRACT_POLICY}")
+  # -ffp-contract governs source expressions only.  Where the target has FMA
+  # without AVX-512 (-march=x86-64-v3, or a compiler whose default is that),
+  # GCC 15 also uses a fused instruction of its own accord to vectorize an
+  # unsigned-to-float conversion.  That use is exact, but the emitted-code
+  # gate cannot tell it from a contraction, so x86 builds switch the
+  # instruction sets off.  The flags are unknown on other architectures and
+  # are skipped there.
+  foreach(pstrain_fma_set fma fma4)
+    check_c_compiler_flag("-mno-${pstrain_fma_set}"
+      PSTRAIN_COMPILER_SUPPORTS_NO_${pstrain_fma_set})
+    if(PSTRAIN_COMPILER_SUPPORTS_NO_${pstrain_fma_set})
+      add_compile_options("-mno-${pstrain_fma_set}")
+    endif()
+  endforeach()
   add_compile_definitions(
     PSTRAIN_FP_CONTRACT_POLICY="${PSTRAIN_FP_CONTRACT_POLICY}")
   message(STATUS
