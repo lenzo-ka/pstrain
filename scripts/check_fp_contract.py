@@ -197,6 +197,46 @@ def disassemblies(path: Path) -> list[tuple[str, str]]:
     raise RuntimeError(f"unchecked {path}: no available disassembler could read file: {reason}")
 
 
+MEMBER = re.compile(r"^(\S+):\s+file format ")
+SYMBOL = re.compile(r"^(?:[0-9a-fA-F]+ <([^>]+)>|([A-Za-z_.$][\w.$]*)):\s*$")
+WHERE_LIMIT = 12
+
+
+def locations(assembly: str) -> dict[str, list[str]]:
+    """Map each fused mnemonic to the archive members and symbols that hold it.
+
+    The names come from the disassembler's own member and symbol header lines,
+    so a stripped file reports "?" where it has no symbol.
+    """
+    member = ""
+    symbol = "?"
+    found: dict[str, list[str]] = {}
+    for line in assembly.splitlines():
+        header = MEMBER.match(line)
+        if header is not None:
+            member, symbol = header.group(1), "?"
+            continue
+        label = SYMBOL.match(line)
+        if label is not None:
+            symbol = label.group(1) or label.group(2)
+        for match in FMA.finditer(line):
+            place = f"{member}:{symbol}" if member else symbol
+            places = found.setdefault(match.group(0), [])
+            if place not in places:
+                places.append(place)
+    return found
+
+
+def _where(assembly: str) -> list[str]:
+    lines: list[str] = []
+    for mnemonic, places in sorted(locations(assembly).items()):
+        shown = ", ".join(places[:WHERE_LIMIT])
+        more = len(places) - WHERE_LIMIT
+        suffix = f", and {more} more" if more > 0 else ""
+        lines.append(f"    {mnemonic} in {shown}{suffix}")
+    return lines
+
+
 def inspect(paths: list[tuple[str, Path]]) -> tuple[list[str], dict[str, list[str]]]:
     """Scan raw disassembly text and group fused-mnemonic matches by architecture.
 
@@ -212,6 +252,7 @@ def inspect(paths: list[tuple[str, Path]]) -> tuple[list[str], dict[str, list[st
             matches = sorted({match.group(0) for match in FMA.finditer(assembly)})
             if matches:
                 fused.setdefault(architecture, []).append(f"{label}: {', '.join(matches)}")
+                fused[architecture].extend(_where(assembly))
     return checked, fused
 
 
