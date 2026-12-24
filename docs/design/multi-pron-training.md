@@ -160,6 +160,22 @@ sphinxtrain:
     multipron_training: false
 ```
 
+A project created by `pstrain setup` writes the untied inventory policy into
+its default profile explicitly. To turn multipron training off in such a
+profile, change both lines together:
+
+```yaml
+profiles:
+  default:
+    training:
+      multipron_training: false
+      untied_inventory: linear
+```
+
+Changing only `multipron_training` there stops configuration resolution with
+"training.untied_inventory 'transcript-reachable' requires
+training.multipron_training: true".
+
 With multipron training enabled, the default untied inventory is the exact set
 of contexts reachable in the training pronunciation graphs:
 
